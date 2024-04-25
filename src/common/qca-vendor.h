@@ -2460,6 +2460,8 @@ enum qca_vendor_attr_wisa_cmd {
  *	Used in BSS discovery phase frames (e.g., Beacon and Probe Response
  *	frame) to indicate available RSN options for STAs that support the
  *	override mechanism. Payload is encoded identically to RSNXE.
+ *
+ * @QCA_VS_ELEM_RSNE_OVERRIDE_WIFI7: RSNE override for Wi-Fi 7 associations
  */
 enum qca_vendor_element_id {
 	QCA_VENDOR_ELEM_P2P_PREF_CHAN_LIST = 0,
@@ -2471,6 +2473,7 @@ enum qca_vendor_element_id {
 	QCA_VENDOR_ELEM_ALLPLAY = 6,
 	QCA_VENDOR_ELEM_RSNE_OVERRIDE = 7,
 	QCA_VENDOR_ELEM_RSNXE_OVERRIDE = 8,
+	QCA_VENDOR_ELEM_RSNE_OVERRIDE_WIFI7 = 9,
 };
 
 /**

@@ -886,6 +886,7 @@ void wpa_deinit(struct wpa_authenticator *wpa_auth)
 
 	os_free(wpa_auth->wpa_ie);
 	os_free(wpa_auth->rsne_override);
+	os_free(wpa_auth->rsne_override_wifi7);
 	os_free(wpa_auth->rsnxe_override);
 
 	group = wpa_auth->group;
@@ -4434,8 +4435,10 @@ static size_t wpa_auth_ml_kdes_len(struct wpa_state_machine *sm)
 		ie = get_ie(wpa_auth->wpa_ie, wpa_auth->wpa_ie_len,
 			    WLAN_EID_RSN);
 		ieo = get_vendor_ie(wpa_auth->wpa_ie, wpa_auth->wpa_ie_len,
+				    sm->rsn_override_wifi7 ?
+				    RSNE_OVERRIDE_WIFI7_IE_VENDOR_TYPE :
 				    RSNE_OVERRIDE_IE_VENDOR_TYPE);
-		if (sm->rsn_override && ieo)
+		if ((sm->rsn_override || sm->rsn_override_wifi7) && ieo)
 			kde_len += 2 + ieo[1 - 4];
 		else
 			kde_len += 2 + ie[1];
@@ -4444,7 +4447,7 @@ static size_t wpa_auth_ml_kdes_len(struct wpa_state_machine *sm)
 			    WLAN_EID_RSNX);
 		ieo = get_vendor_ie(wpa_auth->wpa_ie, wpa_auth->wpa_ie_len,
 				    RSNXE_OVERRIDE_IE_VENDOR_TYPE);
-		if (sm->rsn_override && ieo)
+		if ((sm->rsn_override || sm->rsn_override_wifi7) && ieo)
 			kde_len += 2 + ieo[1] - 4;
 		else if (ie)
 			kde_len += 2 + ie[1];
@@ -4483,8 +4486,10 @@ static u8 * wpa_auth_ml_kdes(struct wpa_state_machine *sm, u8 *pos)
 			     WLAN_EID_RSN);
 		rsne_len = rsne ? 2 + rsne[1] : 0;
 		rsneo = get_vendor_ie(wpa_auth->wpa_ie, wpa_auth->wpa_ie_len,
+				      sm->rsn_override_wifi7 ?
+				      RSNE_OVERRIDE_WIFI7_IE_VENDOR_TYPE :
 				      RSNE_OVERRIDE_IE_VENDOR_TYPE);
-		if (sm->rsn_override && rsneo)
+		if ((sm->rsn_override || sm->rsn_override_wifi7) && rsneo)
 			rsne_len = 2 + rsneo[1] - 4;
 		else
 			rsneo = NULL;
@@ -4494,7 +4499,7 @@ static u8 * wpa_auth_ml_kdes(struct wpa_state_machine *sm, u8 *pos)
 		rsnxe_len = rsnxe ? 2 + rsnxe[1] : 0;
 		rsnxeo = get_vendor_ie(wpa_auth->wpa_ie, wpa_auth->wpa_ie_len,
 				       RSNXE_OVERRIDE_IE_VENDOR_TYPE);
-		if (sm->rsn_override && rsnxeo)
+		if ((sm->rsn_override || sm->rsn_override_wifi7) && rsnxeo)
 			rsnxe_len = 2 + rsnxeo[1] - 4;
 		else
 			rsnxeo = NULL;
@@ -4603,8 +4608,11 @@ SM_STATE(WPA_PTK, PTKINITNEGOTIATING)
 			wpa_ie = wpa_ie + wpa_ie[1] + 2;
 		wpa_ie_len = wpa_ie[1] + 2;
 	}
-	if (sm->rsn_override &&
-	    get_vendor_ie(wpa_ie, wpa_ie_len, RSNE_OVERRIDE_IE_VENDOR_TYPE)) {
+	if ((sm->rsn_override &&
+	     get_vendor_ie(wpa_ie, wpa_ie_len, RSNE_OVERRIDE_IE_VENDOR_TYPE)) ||
+	    (sm->rsn_override_wifi7 &&
+	     get_vendor_ie(wpa_ie, wpa_ie_len,
+			   RSNE_OVERRIDE_WIFI7_IE_VENDOR_TYPE))) {
 		const u8 *mde, *fte, *tie, *tie2 = NULL;
 		const u8 *override_rsne = NULL, *override_rsnxe = NULL;
 		const struct element *elem;
@@ -4624,7 +4632,9 @@ SM_STATE(WPA_PTK, PTKINITNEGOTIATING)
 				    wpa_ie, wpa_ie_len) {
 			if (elem->datalen >= 4) {
 				if (WPA_GET_BE32(elem->data) ==
-				    RSNE_OVERRIDE_IE_VENDOR_TYPE)
+				    (sm->rsn_override_wifi7 ?
+				     RSNE_OVERRIDE_WIFI7_IE_VENDOR_TYPE :
+				     RSNE_OVERRIDE_IE_VENDOR_TYPE))
 					override_rsne = &elem->id;
 				if (WPA_GET_BE32(elem->data) ==
 				    RSNXE_OVERRIDE_IE_VENDOR_TYPE)
@@ -6879,6 +6889,13 @@ void wpa_auth_set_rsn_override(struct wpa_state_machine *sm, bool val)
 {
 	if (sm)
 		sm->rsn_override = val;
+}
+
+
+void wpa_auth_set_rsn_override_wifi7(struct wpa_state_machine *sm, bool val)
+{
+	if (sm)
+		sm->rsn_override_wifi7 = val;
 }
 
 

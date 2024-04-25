@@ -417,6 +417,20 @@ static u8 * hostapd_get_rsne_override(struct hostapd_data *hapd, u8 *pos,
 }
 
 
+static u8 * hostapd_get_rsne_override_wifi7(struct hostapd_data *hapd, u8 *pos,
+					    size_t len)
+{
+	const u8 *ie;
+
+	ie = hostapd_vendor_wpa_ie(hapd, RSNE_OVERRIDE_WIFI7_IE_VENDOR_TYPE);
+	if (!ie || 2U + ie[1] > len)
+		return pos;
+
+	os_memcpy(pos, ie, 2 + ie[1]);
+	return pos + 2 + ie[1];
+}
+
+
 static u8 * hostapd_get_rsnxe_override(struct hostapd_data *hapd, u8 *pos,
 				       size_t len)
 {
@@ -436,6 +450,17 @@ static size_t hostapd_get_rsne_override_len(struct hostapd_data *hapd)
 	const u8 *ie;
 
 	ie = hostapd_vendor_wpa_ie(hapd, RSNE_OVERRIDE_IE_VENDOR_TYPE);
+	if (!ie)
+		return 0;
+	return 2 + ie[1];
+}
+
+
+static size_t hostapd_get_rsne_override_wifi7_len(struct hostapd_data *hapd)
+{
+	const u8 *ie;
+
+	ie = hostapd_vendor_wpa_ie(hapd, RSNE_OVERRIDE_WIFI7_IE_VENDOR_TYPE);
 	if (!ie)
 		return 0;
 	return 2 + ie[1];
@@ -737,6 +762,7 @@ static size_t hostapd_probe_resp_elems_len(struct hostapd_data *hapd,
 	buflen += hostapd_eid_owe_trans_len(hapd);
 	buflen += hostapd_eid_dpp_cc_len(hapd);
 	buflen += hostapd_get_rsne_override_len(hapd);
+	buflen += hostapd_get_rsne_override_wifi7_len(hapd);
 	buflen += hostapd_get_rsnxe_override_len(hapd);
 
 	return buflen;
@@ -938,6 +964,7 @@ static u8 * hostapd_probe_resp_fill_elems(struct hostapd_data *hapd,
 	pos = hostapd_eid_dpp_cc(hapd, pos, epos - pos);
 
 	pos = hostapd_get_rsne_override(hapd, pos, epos - pos);
+	pos = hostapd_get_rsne_override_wifi7(hapd, pos, epos - pos);
 	pos = hostapd_get_rsnxe_override(hapd, pos, epos - pos);
 
 	if (hapd->conf->vendor_elements) {
@@ -2213,6 +2240,7 @@ int ieee802_11_build_ap_params(struct hostapd_data *hapd,
 	tail_len += hostapd_eid_owe_trans_len(hapd);
 	tail_len += hostapd_eid_dpp_cc_len(hapd);
 	tail_len += hostapd_get_rsne_override_len(hapd);
+	tail_len += hostapd_get_rsne_override_wifi7_len(hapd);
 	tail_len += hostapd_get_rsnxe_override_len(hapd);
 
 	tailpos = tail = os_malloc(tail_len);
@@ -2427,6 +2455,8 @@ int ieee802_11_build_ap_params(struct hostapd_data *hapd,
 
 	tailpos = hostapd_get_rsne_override(hapd, tailpos,
 					    tail + tail_len - tailpos);
+	tailpos = hostapd_get_rsne_override_wifi7(hapd, tailpos,
+						  tail + tail_len - tailpos);
 	tailpos = hostapd_get_rsnxe_override(hapd, tailpos,
 					     tail + tail_len - tailpos);
 
@@ -2463,7 +2493,8 @@ int ieee802_11_build_ap_params(struct hostapd_data *hapd,
 	 * SAE authentication and PMK generation.
 	 */
 	if (wpa_key_mgmt_sae(hapd->conf->wpa_key_mgmt |
-			     hapd->conf->rsn_override_key_mgmt) &&
+			     hapd->conf->rsn_override_key_mgmt |
+			     hapd->conf->rsn_override_key_mgmt_wifi7) &&
 	    (hapd->iface->drv_flags2 & WPA_DRIVER_FLAGS2_SAE_OFFLOAD_AP)) {
 		if (hostapd_sae_pk_in_use(hapd->conf)) {
 			wpa_printf(MSG_ERROR,
@@ -2509,7 +2540,8 @@ int ieee802_11_build_ap_params(struct hostapd_data *hapd,
 		params->pairwise_ciphers = hapd->conf->wpa_pairwise;
 	params->group_cipher = hapd->conf->wpa_group;
 	params->key_mgmt_suites = hapd->conf->wpa_key_mgmt |
-		hapd->conf->rsn_override_key_mgmt;
+		hapd->conf->rsn_override_key_mgmt |
+		hapd->conf->rsn_override_key_mgmt_wifi7;
 	params->auth_algs = hapd->conf->auth_algs;
 	params->wpa_version = hapd->conf->wpa;
 	params->privacy = hapd->conf->wpa;

@@ -174,6 +174,7 @@ struct wpa_auth_config {
 	int extended_key_id;
 	int wpa_key_mgmt;
 	int rsn_override_key_mgmt;
+	int rsn_override_key_mgmt_wifi7;
 	int wpa_pairwise;
 	int wpa_group;
 	int wpa_group_rekey;
@@ -186,6 +187,7 @@ struct wpa_auth_config {
 	int wpa_disable_eapol_key_retries;
 	int rsn_pairwise;
 	int rsn_override_pairwise;
+	int rsn_override_pairwise_wifi7;
 	int rsn_preauth;
 	int eapol_version;
 	int wmm_enabled;
@@ -195,6 +197,7 @@ struct wpa_auth_config {
 	int tx_status;
 	enum mfp_options ieee80211w;
 	enum mfp_options rsn_override_mfp;
+	enum mfp_options rsn_override_mfp_wifi7;
 	int beacon_prot;
 	int group_mgmt_cipher;
 	int sae_require_mfp;
@@ -605,6 +608,7 @@ bool wpa_auth_write_fd_rsn_info(struct wpa_authenticator *wpa_auth,
 				u8 *fd_rsn_info);
 void wpa_auth_set_auth_alg(struct wpa_state_machine *sm, u16 auth_alg);
 void wpa_auth_set_rsn_override(struct wpa_state_machine *sm, bool val);
+void wpa_auth_set_rsn_override_wifi7(struct wpa_state_machine *sm, bool val);
 void wpa_auth_set_dpp_z(struct wpa_state_machine *sm, const struct wpabuf *z);
 void wpa_auth_set_transition_disable(struct wpa_authenticator *wpa_auth,
 				     u8 val);

@@ -1634,7 +1634,10 @@ int wpa_bss_parse_basic_ml_element(struct wpa_supplicant *wpa_s,
 		const u8 *rsne;
 		size_t rsne_len;
 
-		if (elems.rsne_override) {
+		if (elems.rsne_override_wifi7) {
+			rsne = elems.rsne_override_wifi7;
+			rsne_len = elems.rsne_override_wifi7_len;
+		} else if (elems.rsne_override) {
 			rsne = elems.rsne_override;
 			rsne_len = elems.rsne_override_len;
 		} else {
@@ -1859,6 +1862,11 @@ const u8 * wpa_bss_get_rsne(const struct wpa_bss *bss)
 		return wpa_bss_get_ie(bss, WLAN_EID_RSN);
 #endif /* CONFIG_TESTING_OPTIONS */
 
+	/* TODO: Select the Wi-Fi 7 variant only if trying to associate with
+	 * EHT/MLO */
+	ie = wpa_bss_get_vendor_ie(bss, RSNE_OVERRIDE_WIFI7_IE_VENDOR_TYPE);
+	if (ie)
+		return ie;
 	ie = wpa_bss_get_vendor_ie(bss, RSNE_OVERRIDE_IE_VENDOR_TYPE);
 	if (ie)
 		return ie;

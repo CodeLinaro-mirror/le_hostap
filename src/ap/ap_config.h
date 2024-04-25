@@ -358,8 +358,10 @@ struct hostapd_bss_config {
 	int extended_key_id;
 	int wpa_key_mgmt;
 	int rsn_override_key_mgmt;
+	int rsn_override_key_mgmt_wifi7;
 	enum mfp_options ieee80211w;
 	enum mfp_options rsn_override_mfp;
+	enum mfp_options rsn_override_mfp_wifi7;
 	int group_mgmt_cipher;
 	int beacon_prot;
 	/* dot11AssociationSAQueryMaximumTimeout (in TUs) */
@@ -389,6 +391,7 @@ struct hostapd_bss_config {
 	int wpa_disable_eapol_key_retries;
 	int rsn_pairwise;
 	int rsn_override_pairwise;
+	int rsn_override_pairwise_wifi7;
 	int rsn_preauth;
 	char *rsn_preauth_interfaces;
 

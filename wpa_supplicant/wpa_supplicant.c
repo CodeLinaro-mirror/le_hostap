@@ -3830,11 +3830,17 @@ mscs_end:
 	if (wpas_ap_supports_rsn_overriding(wpa_s, bss) &&
 	    wpa_ie_len + 2 + 4 <= max_wpa_ie_len) {
 		u8 *pos = wpa_ie + wpa_ie_len;
+		u32 type = RSNE_OVERRIDE_IE_VENDOR_TYPE;
+
+		if (wpa_s->valid_links &&
+		    wpas_ap_supports_rsn_overriding_wifi7(wpa_s,
+							  wpa_s->current_bss))
+			type = RSNE_OVERRIDE_WIFI7_IE_VENDOR_TYPE;
 
 		/* Indicate support for RSN overriding */
 		*pos++ = WLAN_EID_VENDOR_SPECIFIC;
 		*pos++ = 4;
-		WPA_PUT_BE32(pos, RSNE_OVERRIDE_IE_VENDOR_TYPE);
+		WPA_PUT_BE32(pos, type);
 		pos += 4;
 		wpa_hexdump(MSG_MSGDUMP, "RSNE Override", wpa_ie, pos - wpa_ie);
 		wpa_ie_len += 2 + 4;
@@ -9430,7 +9436,36 @@ bool wpas_ap_supports_rsn_overriding(struct wpa_supplicant *wpa_s,
 
 	if (!bss)
 		return false;
-	if (wpa_bss_get_vendor_ie(bss, RSNE_OVERRIDE_IE_VENDOR_TYPE))
+	if (wpa_bss_get_vendor_ie(bss, RSNE_OVERRIDE_IE_VENDOR_TYPE) ||
+	    wpa_bss_get_vendor_ie(bss, RSNE_OVERRIDE_WIFI7_IE_VENDOR_TYPE))
+		return true;
+
+	if (!wpa_s->valid_links)
+		return false;
+
+	for (i = 0; i < MAX_NUM_MLD_LINKS; i++) {
+		if (!(wpa_s->valid_links & BIT(i)))
+			continue;
+		if (wpa_s->links[i].bss &&
+		    (wpa_bss_get_vendor_ie(wpa_s->links[i].bss,
+					   RSNE_OVERRIDE_IE_VENDOR_TYPE) ||
+		     wpa_bss_get_vendor_ie(wpa_s->links[i].bss,
+					   RSNE_OVERRIDE_WIFI7_IE_VENDOR_TYPE)))
+			return true;
+	}
+
+	return false;
+}
+
+
+bool wpas_ap_supports_rsn_overriding_wifi7(struct wpa_supplicant *wpa_s,
+					   struct wpa_bss *bss)
+{
+	int i;
+
+	if (!bss)
+		return false;
+	if (wpa_bss_get_vendor_ie(bss, RSNE_OVERRIDE_WIFI7_IE_VENDOR_TYPE))
 		return true;
 
 	if (!wpa_s->valid_links)
@@ -9441,7 +9476,7 @@ bool wpas_ap_supports_rsn_overriding(struct wpa_supplicant *wpa_s,
 			continue;
 		if (wpa_s->links[i].bss &&
 		    wpa_bss_get_vendor_ie(wpa_s->links[i].bss,
-					  RSNE_OVERRIDE_IE_VENDOR_TYPE))
+					  RSNE_OVERRIDE_WIFI7_IE_VENDOR_TYPE))
 			return true;
 	}
 

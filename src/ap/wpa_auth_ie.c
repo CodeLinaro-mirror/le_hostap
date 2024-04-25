@@ -454,6 +454,37 @@ static int wpa_write_rsne_override(struct wpa_auth_config *conf, u8 *buf,
 }
 
 
+static int wpa_write_rsne_override_wifi7(struct wpa_auth_config *conf, u8 *buf,
+					 size_t len)
+{
+	u8 *pos, *len_pos;
+
+	pos = buf;
+	*pos++ = WLAN_EID_VENDOR_SPECIFIC;
+	len_pos = pos++;
+
+	WPA_PUT_BE32(pos, RSNE_OVERRIDE_WIFI7_IE_VENDOR_TYPE);
+	pos += 4;
+
+	WPA_PUT_LE16(pos, RSN_VERSION);
+	pos += 2;
+
+	pos = rsne_write_data(buf, len, pos, conf->wpa_group,
+			      conf->rsn_override_pairwise_wifi7,
+			      conf->rsn_override_key_mgmt_wifi7,
+			      wpa_own_rsn_capab(conf,
+						conf->rsn_override_mfp_wifi7),
+			      NULL, conf->rsn_override_mfp_wifi7,
+			      conf->group_mgmt_cipher);
+	if (!pos)
+		return -1;
+
+	*len_pos = (pos - buf) - 2;
+
+	return pos - buf;
+}
+
+
 static u16 rsnxe_capab(struct wpa_auth_config *conf, int key_mgmt)
 {
 	u16 capab = 0;
@@ -649,6 +680,19 @@ int wpa_auth_gen_wpa_ie(struct wpa_authenticator *wpa_auth)
 		if (res < 0)
 			return res;
 		pos += res;
+	}
+	if ((wpa_auth->conf.wpa & WPA_PROTO_RSN) &&
+	    wpa_auth->conf.rsn_override_key_mgmt_wifi7) {
+		res = wpa_write_rsne_override_wifi7(&wpa_auth->conf,
+						    pos,
+						    buf + sizeof(buf) - pos);
+		if (res < 0)
+			return res;
+		pos += res;
+	}
+	if ((wpa_auth->conf.wpa & WPA_PROTO_RSN) &&
+	    (wpa_auth->conf.rsn_override_key_mgmt ||
+	     wpa_auth->conf.rsn_override_key_mgmt_wifi7)) {
 		res = wpa_write_rsnxe_override(&wpa_auth->conf, pos,
 					       buf + sizeof(buf) - pos);
 		if (res < 0)
@@ -677,7 +721,27 @@ int wpa_auth_gen_wpa_ie(struct wpa_authenticator *wpa_auth)
 		*pos++ = WLAN_EID_RSN;
 		*pos++ = res - 2 - 4;
 		os_memcpy(pos, &buf[2 + 4], res - 2 - 4);
+	}
 
+	if ((wpa_auth->conf.wpa & WPA_PROTO_RSN) &&
+	    wpa_auth->conf.rsn_override_key_mgmt_wifi7) {
+		res = wpa_write_rsne_override_wifi7(&wpa_auth->conf, buf,
+						    sizeof(buf));
+		if (res < 0)
+			return res;
+		os_free(wpa_auth->rsne_override_wifi7);
+		wpa_auth->rsne_override_wifi7 = os_malloc(res - 4);
+		if (!wpa_auth->rsne_override_wifi7)
+			return -1;
+		pos = wpa_auth->rsne_override_wifi7;
+		*pos++ = WLAN_EID_RSN;
+		*pos++ = res - 2 - 4;
+		os_memcpy(pos, &buf[2 + 4], res - 2 - 4);
+	}
+
+	if ((wpa_auth->conf.wpa & WPA_PROTO_RSN) &&
+	    (wpa_auth->conf.rsn_override_key_mgmt ||
+	     wpa_auth->conf.rsn_override_key_mgmt_wifi7)) {
 		res = wpa_write_rsnxe_override(&wpa_auth->conf, buf,
 					       sizeof(buf));
 		if (res < 0)
@@ -901,7 +965,8 @@ wpa_validate_wpa_ie(struct wpa_authenticator *wpa_auth,
 	}
 
 	key_mgmt = data.key_mgmt & (wpa_auth->conf.wpa_key_mgmt |
-				    wpa_auth->conf.rsn_override_key_mgmt);
+				    wpa_auth->conf.rsn_override_key_mgmt |
+				    wpa_auth->conf.rsn_override_key_mgmt_wifi7);
 	if (!key_mgmt) {
 		wpa_printf(MSG_DEBUG, "Invalid WPA key mgmt (0x%x) from "
 			   MACSTR, data.key_mgmt, MAC2STR(sm->addr));
@@ -973,7 +1038,8 @@ wpa_validate_wpa_ie(struct wpa_authenticator *wpa_auth,
 	if (version == WPA_PROTO_RSN)
 		ciphers = data.pairwise_cipher &
 			(wpa_auth->conf.rsn_pairwise |
-			 wpa_auth->conf.rsn_override_pairwise);
+			 wpa_auth->conf.rsn_override_pairwise |
+			 wpa_auth->conf.rsn_override_pairwise_wifi7);
 	else
 		ciphers = data.pairwise_cipher & wpa_auth->conf.wpa_pairwise;
 	if (!ciphers) {

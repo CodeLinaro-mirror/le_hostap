@@ -108,9 +108,12 @@ def run_rsn_override_mld(dev, apdev, mixed):
         params['sae_require_mfp'] = '1'
         params['sae_pwe'] = '2'
         if not mixed:
-            params['rsn_override_key_mgmt'] = 'SAE SAE-EXT-KEY'
-            params['rsn_override_pairwise'] = 'CCMP GCMP-256'
-            params['rsn_override_mfp'] = '2'
+            params['rsn_override_key_mgmt'] = 'SAE'
+            params['rsn_override_key_mgmt_wifi7'] = 'SAE-EXT-KEY'
+            params['rsn_override_pairwise'] = 'CCMP'
+            params['rsn_override_pairwise_wifi7'] = 'GCMP-256'
+            params['rsn_override_mfp'] = '1'
+            params['rsn_override_mfp_wifi7'] = '2'
 
         params1 = dict(params)
 

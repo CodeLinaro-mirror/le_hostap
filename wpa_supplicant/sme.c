@@ -2442,11 +2442,17 @@ mscs_fail:
 	    wpa_s->sme.assoc_req_ie_len + 2 + 4 <=
 	    sizeof(wpa_s->sme.assoc_req_ie)) {
 		u8 *pos = wpa_s->sme.assoc_req_ie + wpa_s->sme.assoc_req_ie_len;
+		u32 type = RSNE_OVERRIDE_IE_VENDOR_TYPE;
+
+		if (wpa_s->valid_links &&
+		    wpas_ap_supports_rsn_overriding_wifi7(wpa_s,
+							  wpa_s->current_bss))
+			type = RSNE_OVERRIDE_WIFI7_IE_VENDOR_TYPE;
 
 		/* Indicate support for RSN overriding */
 		*pos++ = WLAN_EID_VENDOR_SPECIFIC;
 		*pos++ = 4;
-		WPA_PUT_BE32(pos, RSNE_OVERRIDE_IE_VENDOR_TYPE);
+		WPA_PUT_BE32(pos, type);
 		wpa_s->sme.assoc_req_ie_len += 2 + 4;
 	}
 

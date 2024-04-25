@@ -125,6 +125,7 @@ struct wpa_state_machine {
 	u32 dot11RSNAStatsTKIPRemoteMICFailures;
 
 	bool rsn_override;
+	bool rsn_override_wifi7;
 
 #ifdef CONFIG_IEEE80211R_AP
 	u8 xxkey[PMK_LEN_MAX]; /* PSK or the second 256 bits of MSK, or the
@@ -249,6 +250,7 @@ struct wpa_authenticator {
 	u8 *wpa_ie;
 	size_t wpa_ie_len;
 	u8 *rsne_override; /* RSNE with overridden payload */
+	u8 *rsne_override_wifi7; /* RSNE with overridden payload for Wi-Fi 7 */
 	u8 *rsnxe_override; /* RSNXE with overridden payload */
 
 	u8 addr[ETH_ALEN];

@@ -187,6 +187,10 @@ static int ieee802_11_parse_vendor_specific(const u8 *pos, size_t elen,
 			elems->rsne_override = pos;
 			elems->rsne_override_len = elen;
 			break;
+		case QCA_VENDOR_ELEM_RSNE_OVERRIDE_WIFI7:
+			elems->rsne_override_wifi7 = pos;
+			elems->rsne_override_wifi7_len = elen;
+			break;
 		default:
 			wpa_printf(MSG_EXCESSIVE,
 				   "Unknown QCA information element ignored (type=%d len=%lu)",
